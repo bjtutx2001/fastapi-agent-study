@@ -37,9 +37,12 @@ from app.services.memory import memory_service
 load_dotenv()
 langfuse_init()
 
-
+#异步生成器函数转换为异步上下文管理器工厂
+#相当于lifespan = asynccontextmanager(lifespan)，把异步生成器包装成工厂函数
+#得到的新的异步工厂函数，调用这个工厂函数返回的结果就是一个异步上下文管理器，在管理器内部实现enter和exit方法
+#在这两个方法内分别执行一次anext，就相当于在进入管理器的时候执行yield前半部分，退出时执行yield后半部分
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI):       #预期接受一个fastapi实例
     """Handle application startup and shutdown events."""
     logger.info(
         "application_startup",
@@ -54,8 +57,8 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.exception("cache_initialization_failed", error=str(e))
 
-    # Pre-warm the LangGraph agent: create graph + connection pool at startup
-    # to avoid cold-start latency on the first request
+    # Pre-warm the LangGraph agent: create graph + connection pool at startup   预热
+    # to avoid cold-start latency on the first request  防止冷启动延迟
     try:
         await agent.create_graph()
         logger.info("graph_pre_warmed")
@@ -68,10 +71,12 @@ async def lifespan(app: FastAPI):
         await memory_service.initialize()
     except Exception as e:
         logger.exception("memory_service_pre_warm_failed", error=str(e))
-
+    #yield之前是应用启动阶段
     yield
-
+    #yield之后是应用关闭阶段
     # Cleanup on shutdown
+    #后端开发中一个重要的概念：优雅关闭（Graceful Shutdown）
+    #在关闭服务的时候手动关闭数据库等的连接，而不是有系统自动释放，尽可能保证业务完整性
     await cache_service.close()
     if agent._connection_pool:
         await agent._connection_pool.close()
@@ -84,10 +89,11 @@ app = FastAPI(
     version=settings.VERSION,
     description=settings.DESCRIPTION,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    lifespan=lifespan,
+    lifespan=lifespan,      #应用生命周期管理器
 )
 
 # Set up Prometheus metrics
+#Prometheus（普罗米修斯） 是一个开源的系统监控和告警工具，用于采集、存储和查询应用程序的运行指标。
 setup_metrics(app)
 
 # Add logging context middleware (must be added before other middleware to capture context)

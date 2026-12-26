@@ -1,8 +1,7 @@
-"""Application configuration management.
+"""应用程序配置管理
 
-This module handles environment-specific configuration loading, parsing, and management
-for the application. It includes environment detection, .env file loading, and
-configuration value parsing.
+本模块负责对应用需要的一些特定配置进行加载、解析和管理
+包括环境检测、.env 文件加载和配置值解析
 """
 
 import os
@@ -23,14 +22,14 @@ WEAK_JWT_SECRET_KEYS = {
 
 
 # Define environment types
-class Environment(str, Enum):
+class Environment(str, Enum):       #枚举类
     """Application environment types.
 
     Defines the possible environments the application can run in:
     development, staging, production, and test.
     """
 
-    DEVELOPMENT = "development"
+    DEVELOPMENT = "development"         #是一个枚举类对象，左边是对象name右边是对象value
     STAGING = "staging"
     PRODUCTION = "production"
     TEST = "test"
@@ -38,19 +37,19 @@ class Environment(str, Enum):
 
 # Determine environment
 def get_environment() -> Environment:
-    """Get the current environment.
-
+    """负责判断当前项目应该运行在哪种环境中
+        目的是让程序先确定运行环境，再决定加载哪个配置文件
     Returns:
         Environment: The current environment (development, staging, production, or test)
     """
     match os.getenv("APP_ENV", "development").lower():
-        case "production" | "prod":
+        case "production" | "prod": #开发环境
             return Environment.PRODUCTION
-        case "staging" | "stage":
+        case "staging" | "stage":   #预生产环境
             return Environment.STAGING
-        case "test":
+        case "test":                #测试环境
             return Environment.TEST
-        case _:
+        case _:                     #正式生产环境
             return Environment.DEVELOPMENT
 
 
@@ -60,19 +59,21 @@ def load_env_file():
     env = get_environment()
     print(f"Loading environment: {env}")
     base_dir = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+    #os.path.dirname()：获取指定路径的父目录。
+    #等价于base_dir = Path(__file__).resolve().parent.parent.parent
 
     # Define env files in priority order
     env_files = [
-        os.path.join(base_dir, f".env.{env.value}.local"),
-        os.path.join(base_dir, f".env.{env.value}"),
-        os.path.join(base_dir, ".env.local"),
-        os.path.join(base_dir, ".env"),
+        os.path.join(base_dir, f".env.{env.value}.local"),      #开发环境的个人本地配置
+        os.path.join(base_dir, f".env.{env.value}"),            #开发环境配置
+        os.path.join(base_dir, ".env.local"),                   #通用个人本地配置
+        os.path.join(base_dir, ".env"),                         #通用配置
     ]
 
     # Load the first env file that exists
     for env_file in env_files:
-        if os.path.isfile(env_file):
-            load_dotenv(dotenv_path=env_file)
+        if os.path.isfile(env_file):    #判断指定路径是否指向一个已经存在的普通文件。
+            load_dotenv(dotenv_path=env_file)       #将指定路径的配置加载到python进程的环境变量
             print(f"Loaded environment from {env_file}")
             return env_file
 
@@ -80,7 +81,8 @@ def load_env_file():
     return None
 
 
-ENV_FILE = load_env_file()
+#在编程中，函数执行过程中对外部状态产生的影响，称为副作用，函数的返回值和函数执行产生的副作用是两个独立的概念。即使不需要返回值，我们也可以单独调用函数来利用它的副作用。
+ENV_FILE = load_env_file()      #这里没有用到返回值可能是为了方便后续调试、日志记录或其他模块获取当前加载的配置文件路径
 
 
 # Parse list values from environment variables
@@ -158,6 +160,11 @@ class Settings:
         # LangGraph Configuration
         self.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
         self.DEFAULT_LLM_MODEL = os.getenv("DEFAULT_LLM_MODEL", "gpt-5.6-luna")
+        self.DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY", "")
+        self.DASHSCOPE_API_BASE = os.getenv(
+            "DASHSCOPE_API_BASE",
+            "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        )
         self.SESSION_NAMING_ENABLED = os.getenv("SESSION_NAMING_ENABLED", "true").lower() == "true"
         self.DEFAULT_LLM_TEMPERATURE = float(os.getenv("DEFAULT_LLM_TEMPERATURE", "0.2"))
         self.MAX_TOKENS = int(os.getenv("MAX_TOKENS", "2000"))
@@ -267,6 +274,7 @@ class Settings:
             env_var_name = key.upper()
             # Only override if environment variable wasn't explicitly set
             if env_var_name not in os.environ:
+                #os.environ 是一个类似字典的映射对象，保存着当前 Python 进程的环境变量，包括 Key 和 Value
                 setattr(self, key, value)
 
     def validate_jwt_secret_key(self):
@@ -276,9 +284,10 @@ class Settings:
 
         secret = self.JWT_SECRET_KEY.strip()
         if len(secret) < 32:
+            #HS256 标准要求密钥至少为 256 位，即 32 字节。项目使用 32 个字符作为基本长度检查
             raise RuntimeError("JWT_SECRET_KEY must be at least 32 characters long")
 
-        if secret.lower() in WEAK_JWT_SECRET_KEYS:
+        if secret.lower() in WEAK_JWT_SECRET_KEYS:  #if secret.lower() in WEAK_JWT_SECRET_KEYS:
             raise RuntimeError("JWT_SECRET_KEY must be a strong random value, not a placeholder or default")
 
 

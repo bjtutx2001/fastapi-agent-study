@@ -31,6 +31,7 @@ from app.core.config import (
 settings.LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 # Context variables for storing request-specific data
+#ContextVar 是一个能够根据当前执行上下文分别保存变量值的容器。
 _request_context: ContextVar[Optional[Dict[str, Any]]] = ContextVar("request_context", default=None)
 
 

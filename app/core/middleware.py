@@ -78,7 +78,9 @@ class MetricsMiddleware(BaseHTTPMiddleware):
 
         return response
 
-
+#日志上下文
+#如果同时有几百个用户发送请求，日志就可能交错在一起，很难判断每条日志属于哪个用户的哪次会话。如果通过手动绑定id与会话，会很麻烦
+#使用日志上下文，就可以在请求进入时绑定一次，后续执行业务会自动给日志附加id
 class LoggingContextMiddleware(BaseHTTPMiddleware):
     """Middleware for adding user_id and session_id to logging context."""
 

@@ -33,7 +33,7 @@ agent = LangGraphAgent()
 
 
 @router.post("/chat", response_model=ChatResponse)
-@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["chat"][0])
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["chat"][0])        #限制接口访问频率
 async def chat(
     request: Request,
     chat_request: ChatRequest,
@@ -74,6 +74,7 @@ async def chat(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+#流式输出主要优化的是用户感知到的等待时间，也就是我们经常提到的首 Token 延迟（TTFT）。
 @router.post("/chat/stream")
 @limiter.limit(settings.RATE_LIMIT_ENDPOINTS["chat_stream"][0])
 async def chat_stream(
